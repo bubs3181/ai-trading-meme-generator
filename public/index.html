@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Trading Meme Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2.5em;
+            margin: 0 0 10px 0;
+        }
+        .content {
+            padding: 40px;
+        }
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+            display: none;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .result-section {
+            margin-top: 30px;
+            padding: 30px;
+            background: #f8f9ff;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+        }
+        .meme-image {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .meme-caption {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        .examples {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f0fff4;
+            border-radius: 10px;
+        }
+        .example-tag {
+            background: #68d391;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin: 5px;
+            cursor: pointer;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 AI Trading Meme Generator</h1>
+            <p>Real AI-powered custom memes for every market move</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-group">
+                <input type="text" id="stockInput" placeholder="Enter stock/crypto (e.g., TSLA, BTC, AAPL)" />
+                <button onclick="generateMeme()" id="generateBtn">Generate AI Meme 🎯</button>
+            </div>
+
+            <div class="examples">
+                <h3>Try these examples:</h3>
+                <span class="example-tag" onclick="fillExample('TSLA')">TSLA</span>
+                <span class="example-tag" onclick="fillExample('Bitcoin')">Bitcoin</span>
+                <span class="example-tag" onclick="fillExample('NVDA')">NVDA</span>
+                <span class="example-tag" onclick="fillExample('GameStop')">GameStop</span>
+                <span class="example-tag" onclick="fillExample('SPY')">SPY</span>
+            </div>
+
+            <div id="loadingSection" class="loading">
+                <div class="spinner"></div>
+                <p>AI is creating your custom meme...</p>
+            </div>
+
+            <div id="resultSection" class="result-section">
+                <img id="memeImage" class="meme-image" />
+                <div id="memeCaption" class="meme-caption"></div>
+                <div id="memeDescription" style="color: #718096; font-style: italic;"></div>
+            </div>
+
+            <div id="errorSection" class="error"></div>
+        </div>
+    </div>
+
+    <script>
+        function fillExample(example) {
+            document.getElementById('stockInput').value = example;
+        }
+
+        async function generateMeme() {
+            const stockInput = document.getElementById('stockInput').value.trim();
+            
+            if (!stockInput) {
+                showError('Please enter a stock symbol or crypto name.');
+                return;
+            }
+
+            showLoading(true);
+            hideError();
+            hideResult();
+
+            try {
+                const response = await fetch('/api/generate-meme', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ stockInput })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.meme) {
+                    showResult(data.meme.imageUrl, data.meme.caption, data.meme.description);
+                } else {
+                    throw new Error(data.error || 'Failed to generate meme');
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError(`Error: ${error.message}`);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingSection').style.display = show ? 'block' : 'none';
+            document.getElementById('generateBtn').disabled = show;
+        }
+
+        function showResult(imageUrl, caption, description) {
+            document.getElementById('memeImage').src = imageUrl;
+            document.getElementById('memeCaption').textContent = caption;
+            document.getElementById('memeDescription').textContent = description;
+            document.getElementById('resultSection').style.display = 'block';
+        }
+
+        function hideResult() {
+            document.getElementById('resultSection').style.display = 'none';
+        }
+
+        function showError(message) {
+            document.getElementById('errorSection').textContent = message;
+            document.getElementById('errorSection').style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('errorSection').style.display = 'none';
+        }
+
+        document.getElementById('stockInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateMeme();
+            }
+        });
+    </script>
+</body>
+</html>
+
